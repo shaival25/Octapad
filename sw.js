@@ -1,7 +1,7 @@
 // Offline support. Online: always fetch the newest files and keep a copy.
 // Offline: serve the copy. Bump CACHE when the file list changes.
 
-const CACHE = 'padcoach-v1';
+const CACHE = 'padcoach-v2';
 const SHELL = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const SHELL = [
   'js/audio.js',
   'js/coach.js',
   'js/curriculum.js',
+  'js/report.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/icon-maskable-512.png',

@@ -3,12 +3,13 @@
 
 import * as audio from './audio.js';
 import {
-  PADS, SKILLS, UNLOCK_LEVEL, MAX_LEVEL,
+  PADS, SKILLS, SLOT_NAMES, UNLOCK_LEVEL, MAX_LEVEL,
   skillById, configFor, isUnlocked, describePattern,
 } from './curriculum.js';
 import {
   Judge, adjustLevel, findIssues, praiseFor, updateProfile, focusAreas, pickSkill,
 } from './coach.js';
+import { buildReport } from './report.js';
 
 const app = document.getElementById('app');
 const STORE_KEY = 'padcoach.v1';
@@ -215,6 +216,7 @@ function viewHome() {
       <h2 class="section">Skills</h2>
       <ul class="skills">${SKILLS.map(skillRow).join('')}</ul>
       <button class="secondary wide" data-act="free">Free play: all 8 pads</button>
+      <button class="secondary wide" data-act="report">Progress report to share</button>
       ${installed ? '' : `<p class="hint install">To install: open your browser menu and choose "Add to Home screen".</p>`}
     </section>`);
 }
@@ -382,7 +384,13 @@ function finishDrill() {
 
   st.level = adjustLevel(st.level, s);
   st.count++;
-  st.hist = [...st.hist, { d: Date.now(), acc: s.acc, mean: Math.round(s.mean), sd: Math.round(s.sd), bpm: cfg.bpm, level: before.level }].slice(-30);
+  const weakest = s.bySlot.reduce((w, x, i) => (x.n && (w < 0 || x.rate < s.bySlot[w].rate) ? i : w), -1);
+  st.hist = [...st.hist, {
+    d: Date.now(), acc: s.acc, mean: Math.round(s.mean), sd: Math.round(s.sd), bpm: cfg.bpm, level: before.level,
+    // Extra detail for the progress report. Older saved drills do not have these.
+    p: cfg.patternText, miss: s.miss, extras: s.extras, wrong: s.wrong,
+    weak: weakest >= 0 && s.bySlot[weakest].rate < 0.6 ? SLOT_NAMES[weakest] : null,
+  }].slice(-30);
   S.profile = updateProfile(S.profile, issues);
   S.drills++;
   S.seconds += Math.round((Date.now() - run.startedAt) / 1000);
@@ -550,6 +558,35 @@ function beginSync() {
   }
 }
 
+// ---------- progress report ----------
+
+function viewReport() {
+  render(`
+    <section class="report">
+      <header class="top"><button class="ghost" data-act="home">Back</button>
+        <div class="title"><h2>Progress report</h2><p>Copy it and paste it to your coach</p></div></header>
+      <p>This is a summary of your practice so far. It contains practice numbers${S.name ? ' and your first name' : ''}, nothing else.</p>
+      <button class="primary" data-act="copy-report">Copy report</button>
+      <p class="hint" id="copied" role="status">&nbsp;</p>
+      <label for="report">Report text</label>
+      <textarea id="report" readonly rows="16"></textarea>
+    </section>`);
+  $('#report').value = buildReport(S, streak());
+}
+
+async function copyReport() {
+  const box = $('#report');
+  try {
+    await navigator.clipboard.writeText(box.value);
+    $('#copied').textContent = 'Copied. Now paste it in your chat.';
+  } catch {
+    // Clipboard blocked: select the text so it can be copied by hand.
+    box.focus();
+    box.select();
+    $('#copied').textContent = 'Could not copy automatically. The text is selected: press and hold it, then choose Copy.';
+  }
+}
+
 function viewMessage(title, text, act, label) {
   render(`<section class="welcome"><h1>${title}</h1><p>${text}</p><button class="primary" data-act="${act}">${label}</button></section>`);
 }
@@ -618,6 +655,8 @@ function viewSettings() {
 const actions = {
   home: viewHome,
   settings: viewSettings,
+  report: viewReport,
+  'copy-report': copyReport,
   free: viewFree,
   sync: viewSync,
   'sync-begin': beginSync,

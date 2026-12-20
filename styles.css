@@ -100,6 +100,18 @@ input {
   width: 100%;
 }
 
+textarea {
+  font: 0.8rem/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  width: 100%;
+  resize: vertical;
+}
+textarea:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
 /* ---------- home ---------- */
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
